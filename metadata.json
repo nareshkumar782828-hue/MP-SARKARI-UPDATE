@@ -1,0 +1,6 @@
+{
+  "name": "MP SARKARI UPDATE",
+  "description": "मध्य प्रदेश की सरकारी योजना, भर्ती, प्रवेश पत्र, परिणाम और सभी महत्वपूर्ण सरकारी अपडेट पोर्टल।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,462 @@
+{
+  "entities": {
+    "Post": {
+      "title": "Post",
+      "description": "Government scheme, job, admit card, result, notice, or video article published on MP SARKARI UPDATE.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 240, "description": "Post title in Hindi or English" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 240, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "SEO-friendly URL slug" },
+        "thumbnail": { "type": "string", "maxLength": 1000, "description": "Thumbnail image URL" },
+        "categorySlug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Category slug" },
+        "categoryNameHi": { "type": "string", "maxLength": 120, "description": "Hindi category name" },
+        "categoryNameEn": { "type": "string", "maxLength": 120, "description": "English category name" },
+        "summary": { "type": "string", "maxLength": 600, "description": "Short excerpt" },
+        "content": { "type": "string", "minLength": 10, "maxLength": 50000, "description": "Full article content" },
+        "importantDates": { "type": "string", "maxLength": 2000 },
+        "applicationStartDate": { "type": "string", "maxLength": 60 },
+        "lastDate": { "type": "string", "maxLength": 60 },
+        "applicationFee": { "type": "string", "maxLength": 500 },
+        "ageLimit": { "type": "string", "maxLength": 500 },
+        "eligibility": { "type": "string", "maxLength": 2000 },
+        "requiredDocuments": { "type": "string", "maxLength": 2000 },
+        "selectionProcess": { "type": "string", "maxLength": 2000 },
+        "officialWebsiteLink": { "type": "string", "maxLength": 1000 },
+        "notificationPdfLink": { "type": "string", "maxLength": 1000 },
+        "applyOnlineLink": { "type": "string", "maxLength": 1000 },
+        "youtubeUrl": { "type": "string", "maxLength": 500 },
+        "seoTitle": { "type": "string", "maxLength": 180 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "keywords": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "isBreaking": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "viewCount": { "type": "number" },
+        "postType": { "type": "string", "maxLength": 80 },
+        "minimumQualification": { "type": "string", "maxLength": 500 },
+        "departmentName": { "type": "string", "maxLength": 200 },
+        "totalPosts": { "type": "string", "maxLength": 80 },
+        "schemeName": { "type": "string", "maxLength": 200 },
+        "applicationStatus": { "type": "string", "enum": ["Open", "Close", ""] },
+        "salary": { "type": "string", "maxLength": 200 },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "publishedDateLabel": { "type": "string", "maxLength": 40 },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "categorySlug", "content", "status", "authorId", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Portal content category.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "nameHi": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "descriptionHi": { "type": "string", "maxLength": 300 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameHi", "slug", "order", "isActive", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "ImportantLink": {
+      "title": "ImportantLink",
+      "description": "Verified official Madhya Pradesh or Central Government website link.",
+      "type": "object",
+      "properties": {
+        "titleHi": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "titleEn": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "group": { "type": "string", "enum": ["MP", "CENTRAL"] },
+        "descriptionHi": { "type": "string", "maxLength": 300 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleHi", "titleEn", "url", "group", "order", "isActive", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Legacy detected government notification.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "department": { "type": "string", "maxLength": 150 },
+        "sourceName": { "type": "string", "maxLength": 150 },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "officialLink": { "type": "string", "maxLength": 1000 },
+        "categorySlug": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "detectedAt": { "type": "string", "maxLength": 60 },
+        "verificationStatus": { "type": "string", "enum": ["verified_rss", "verified_http", "manual"] },
+        "reviewStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "published"] },
+        "isRead": { "type": "boolean" },
+        "emailSent": { "type": "boolean" },
+        "pushSent": { "type": "boolean" },
+        "publishedPostId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "department", "sourceUrl", "verificationStatus", "reviewStatus", "isRead", "createdBy", "createdAt", "updatedAt"]
+    },
+    "NotificationSource": {
+      "title": "NotificationSource",
+      "description": "Legacy official government source.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "department": { "type": "string", "maxLength": 150 },
+        "url": { "type": "string", "maxLength": 1000 },
+        "feedUrl": { "type": "string", "maxLength": 1000 },
+        "sourceType": { "type": "string", "enum": ["rss", "api", "manual"] },
+        "categorySlug": { "type": "string", "maxLength": 120 },
+        "isEnabled": { "type": "boolean" },
+        "lastCheckedAt": { "type": "string", "maxLength": 60 },
+        "lastStatus": { "type": "string", "maxLength": 200 },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "department", "url", "sourceType", "isEnabled", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "username": { "type": "string", "maxLength": 80 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin", "superadmin"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "WebsiteSetting": {
+      "title": "WebsiteSetting",
+      "description": "Public website branding and social metadata.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 120 },
+        "taglineHi": { "type": "string", "maxLength": 240 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "descriptionHi": { "type": "string", "maxLength": 1000 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "contactPhone": { "type": "string", "maxLength": 60 },
+        "contactAddress": { "type": "string", "maxLength": 300 },
+        "seoTitle": { "type": "string", "maxLength": 180 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "seoKeywords": { "type": "string", "maxLength": 500 },
+        "youtubeChannelUrl": { "type": "string", "maxLength": 500 },
+        "telegramUrl": { "type": "string", "maxLength": 500 },
+        "whatsappChannelUrl": { "type": "string", "maxLength": 500 },
+        "facebookUrl": { "type": "string", "maxLength": 500 },
+        "xUrl": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "taglineHi", "updatedBy", "updatedAt"]
+    },
+    "AdminNotificationSetting": {
+      "title": "AdminNotificationSetting",
+      "description": "Legacy private admin notification preferences.",
+      "type": "object",
+      "properties": {
+        "enableAdminPanelAlerts": { "type": "boolean" },
+        "enableGmailAlerts": { "type": "boolean" },
+        "enableBrowserPush": { "type": "boolean" },
+        "alertRecipientEmail": { "type": "string", "maxLength": 200 },
+        "enabledCategorySlugs": { "type": "array", "maxLength": 20 },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enableAdminPanelAlerts", "enableGmailAlerts", "enableBrowserPush", "updatedBy", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Citizen inquiry submitted via Contact Us page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["new", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "PushSubscriber": {
+      "title": "PushSubscriber",
+      "description": "Public browser notification subscriber record.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "categories": { "type": "array", "maxLength": 20 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "isActive", "createdAt", "updatedAt"]
+    },
+    "GovernmentSource": {
+      "title": "GovernmentSource",
+      "description": "Official Central or State government notification source configuration.",
+      "type": "object",
+      "properties": {
+        "departmentName": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "govLevel": { "type": "string", "enum": ["Central", "State"] },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "officialUrl": { "type": "string", "minLength": 8, "maxLength": 1000 },
+        "rssFeedUrl": { "type": "string", "maxLength": 1000 },
+        "apiEndpoint": { "type": "string", "maxLength": 1000 },
+        "sourceType": { "type": "string", "enum": ["rss", "api", "sitemap", "html", "manual"] },
+        "isEnabled": { "type": "boolean" },
+        "lastCheckedAt": { "type": "string", "maxLength": 60 },
+        "connectionStatus": { "type": "string", "enum": ["connected", "blocked", "failed", "unsupported", "needs_config", "error", "manual", "pending"] },
+        "lastSuccessfulFetch": { "type": "string", "maxLength": 60 },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "failureCount": { "type": "number" },
+        "lastItemsFound": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["departmentName", "govLevel", "state", "category", "officialUrl", "sourceType", "isEnabled", "connectionStatus", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "GovernmentNotification": {
+      "title": "GovernmentNotification",
+      "description": "All India verified or manual government notification awaiting review or publication.",
+      "type": "object",
+      "properties": {
+        "uniqueId": { "type": "string", "minLength": 6, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 350 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "govLevel": { "type": "string", "enum": ["Central", "State"] },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "sourceUrl": { "type": "string", "minLength": 8, "maxLength": 1000 },
+        "pdfUrl": { "type": "string", "maxLength": 1000 },
+        "applyUrl": { "type": "string", "maxLength": 1000 },
+        "importantDates": { "type": "string", "maxLength": 500 },
+        "publishDate": { "type": "string", "maxLength": 60 },
+        "detectedAt": { "type": "string", "maxLength": 60 },
+        "verificationMethod": { "type": "string", "enum": ["rss", "api", "sitemap", "html", "manual"] },
+        "status": { "type": "string", "enum": ["new", "reviewed", "approved", "rejected", "published"] },
+        "reviewedBy": { "type": "string", "maxLength": 180 },
+        "createdPostId": { "type": "string", "maxLength": 128 },
+        "emailSent": { "type": "boolean" },
+        "pushSent": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uniqueId", "title", "department", "category", "govLevel", "state", "sourceUrl", "status", "emailSent", "pushSent", "createdBy", "createdAt", "updatedAt"]
+    },
+    "NotificationLog": {
+      "title": "NotificationLog",
+      "description": "Source-wise notification fetch log entry.",
+      "type": "object",
+      "properties": {
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sourceName": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "status": { "type": "string", "enum": ["success", "blocked", "error", "unsupported", "needs_config", "manual"] },
+        "itemsFound": { "type": "number" },
+        "newItemsAdded": { "type": "number" },
+        "duplicatesSkipped": { "type": "number" },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "durationMs": { "type": "number" },
+        "checkedAt": { "type": "string", "maxLength": 60 },
+        "triggeredBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sourceId", "sourceName", "status", "itemsFound", "newItemsAdded", "duplicatesSkipped", "checkedAt", "createdAt"]
+    },
+    "NotificationSetting": {
+      "title": "NotificationSetting",
+      "description": "All India Notification Center configuration.",
+      "type": "object",
+      "properties": {
+        "autoCheckEnabled": { "type": "boolean" },
+        "checkIntervalMinutes": { "type": "number" },
+        "gmailAlertsEnabled": { "type": "boolean" },
+        "gmailRecipient": { "type": "string", "maxLength": 200 },
+        "dailySummaryEnabled": { "type": "boolean" },
+        "errorAlertsEnabled": { "type": "boolean" },
+        "browserPushEnabled": { "type": "boolean" },
+        "enabledCategories": { "type": "array", "maxLength": 30 },
+        "enabledStates": { "type": "array", "maxLength": 45 },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["autoCheckEnabled", "checkIntervalMinutes", "gmailAlertsEnabled", "browserPushEnabled", "updatedBy", "updatedAt"]
+    },
+    "EmailLog": {
+      "title": "EmailLog",
+      "description": "Gmail notification delivery audit log.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "maxLength": 128 },
+        "recipient": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "eventType": { "type": "string", "enum": ["alert", "test", "error_alert", "daily_summary"] },
+        "status": { "type": "string", "enum": ["sent", "failed", "skipped"] },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "sentAt": { "type": "string", "maxLength": 60 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipient", "subject", "eventType", "status", "sentAt", "createdBy", "createdAt"]
+    },
+    "PushSubscription": {
+      "title": "PushSubscription",
+      "description": "Registered Admin FCM device subscription.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "deviceLabel": { "type": "string", "maxLength": 120 },
+        "browserName": { "type": "string", "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastVerifiedAt": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "isActive", "userId", "createdAt", "updatedAt"]
+    },
+    "PublishedPostRef": {
+      "title": "PublishedPostRef",
+      "description": "Index mapping published website posts back to source government notifications.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "notificationId": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "categorySlug": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "publishedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "slug", "title", "categorySlug", "publishedBy", "publishedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Security audit trail of admin actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "targetType": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "adminUid", "adminEmail", "createdAt"]
+    },
+    "DailyTraffic": {
+      "title": "DailyTraffic",
+      "description": "Real daily website view and visitor counters keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "views": { "type": "number" },
+        "visitors": { "type": "number" },
+        "postViews": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "views", "visitors", "postViews", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Published and draft articles/videos. Public can read published only; verified admins have full access."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Portal categories. Public can read active categories; verified admins manage them."
+    },
+    "/importantLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/ImportantLink" },
+      "description": "Important MP and Central government websites. Public can read active links; verified admins manage them."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Legacy notification queue."
+    },
+    "/notificationSources/{sourceId}": {
+      "schema": { "$ref": "#/entities/NotificationSource" },
+      "description": "Legacy source list."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin RBAC registry."
+    },
+    "/websiteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/WebsiteSetting" },
+      "description": "Publicly readable website branding and social links."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminNotificationSetting" },
+      "description": "Legacy admin settings."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Citizen contact submissions."
+    },
+    "/pushSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/PushSubscriber" },
+      "description": "Public browser push subscription records."
+    },
+    "/government_sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/GovernmentSource" },
+      "description": "All India official government notification sources."
+    },
+    "/government_notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/GovernmentNotification" },
+      "description": "All India government notification inbox."
+    },
+    "/notification_logs/{logId}": {
+      "schema": { "$ref": "#/entities/NotificationLog" },
+      "description": "Source-wise notification fetch logs."
+    },
+    "/notification_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/NotificationSetting" },
+      "description": "Notification Center configuration."
+    },
+    "/email_logs/{logId}": {
+      "schema": { "$ref": "#/entities/EmailLog" },
+      "description": "Gmail notification delivery logs."
+    },
+    "/push_subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/PushSubscription" },
+      "description": "Admin FCM push subscription tokens."
+    },
+    "/published_posts/{refId}": {
+      "schema": { "$ref": "#/entities/PublishedPostRef" },
+      "description": "Published post reference audit records."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Admin security audit log."
+    },
+    "/daily_traffic/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyTraffic" },
+      "description": "Real daily website view and visitor statistics."
+    }
+  }
+}

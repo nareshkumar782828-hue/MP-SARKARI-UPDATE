@@ -1,0 +1,75 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow public read access across bucket files; deny all writes by default
+    match /{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Verified Owner Admin
+    function isOwnerAdmin() {
+      return isVerifiedEmail() &&
+        request.auth.uid == '7tTSsC9Sv0fuTBiNrU905aspwhZ2' &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'nareshkumar782828@gmail.com';
+    }
+
+    // Authenticated Owner or Admin role via verified token claims
+    function isAuthorizedAdmin() {
+      return isOwnerAdmin() || (
+        isVerifiedEmail() &&
+        (
+          request.auth.token.admin == true ||
+          (request.auth.token.role is string &&
+           request.auth.token.role in ['owner', 'admin', 'superadmin'])
+        )
+      );
+    }
+
+    // Strict image validation: 0 KB < size <= 5 MB and only JPG/JPEG/PNG/WebP
+    function isValidUploadedImage() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType is string &&
+        request.resource.contentType.matches('^image/(jpeg|jpg|png|webp)$');
+    }
+
+    // Thumbnails subdirectory (supports nested paths): public read, admin-only upload/update/delete
+    match /thumbnails/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() && isValidUploadedImage();
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // Posts subdirectory (supports nested post asset paths): public read, admin-only upload/update/delete
+    match /posts/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() && isValidUploadedImage();
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // General portal images subdirectory: public read, admin-only upload/update/delete
+    match /images/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() && isValidUploadedImage();
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // Portal branding & logos subdirectory: public read, Owner Admin-only upload/update/delete
+    match /logos/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isOwnerAdmin() && isValidUploadedImage();
+      allow delete: if isOwnerAdmin();
+    }
+  }
+}

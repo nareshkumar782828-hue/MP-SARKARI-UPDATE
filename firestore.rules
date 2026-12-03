@@ -1,0 +1,672 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() &&
+        request.auth.uid == '7tTSsC9Sv0fuTBiNrU905aspwhZ2' &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'nareshkumar782828@gmail.com';
+    }
+    function isOwnerAdmin() {
+      return isBootstrappedAdmin();
+    }
+    function isAdmin() {
+      return isOwnerAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isActive == true &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'owner', 'superadmin']
+      );
+    }
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+    function isOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+    function isOptionalNumber(data, key) {
+      return !(key in data) || (data[key] is number);
+    }
+
+    // Existing Entity Validators
+    function isValidPost(data) {
+      return data.keys().hasAll(['title', 'slug', 'categorySlug', 'content', 'status', 'authorId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'thumbnail', 'categorySlug', 'categoryNameHi', 'categoryNameEn',
+          'summary', 'content', 'importantDates', 'applicationStartDate', 'lastDate',
+          'applicationFee', 'ageLimit', 'eligibility', 'requiredDocuments', 'selectionProcess',
+          'officialWebsiteLink', 'notificationPdfLink', 'applyOnlineLink', 'youtubeUrl',
+          'seoTitle', 'seoDescription', 'keywords', 'status', 'isBreaking', 'isFeatured',
+          'viewCount', 'postType', 'minimumQualification', 'departmentName', 'totalPosts',
+          'schemeName', 'applicationStatus', 'salary',
+          'sourceUrl', 'publishedDateLabel', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 240 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 240 && data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.categorySlug is string && data.categorySlug.size() >= 2 && data.categorySlug.size() <= 120 && data.categorySlug.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.content is string && data.content.size() >= 10 && data.content.size() <= 50000 &&
+        data.status in ['draft', 'published'] &&
+        data.authorId is string && data.authorId.size() <= 128 && data.authorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('thumbnail' in data) || (data.thumbnail is string && data.thumbnail.size() <= 1000)) &&
+        (!('categoryNameHi' in data) || (data.categoryNameHi is string && data.categoryNameHi.size() <= 120)) &&
+        (!('categoryNameEn' in data) || (data.categoryNameEn is string && data.categoryNameEn.size() <= 120)) &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 600)) &&
+        (!('importantDates' in data) || (data.importantDates is string && data.importantDates.size() <= 2000)) &&
+        (!('applicationStartDate' in data) || (data.applicationStartDate is string && data.applicationStartDate.size() <= 60)) &&
+        (!('lastDate' in data) || (data.lastDate is string && data.lastDate.size() <= 60)) &&
+        (!('applicationFee' in data) || (data.applicationFee is string && data.applicationFee.size() <= 500)) &&
+        (!('ageLimit' in data) || (data.ageLimit is string && data.ageLimit.size() <= 500)) &&
+        (!('eligibility' in data) || (data.eligibility is string && data.eligibility.size() <= 2000)) &&
+        (!('requiredDocuments' in data) || (data.requiredDocuments is string && data.requiredDocuments.size() <= 2000)) &&
+        (!('selectionProcess' in data) || (data.selectionProcess is string && data.selectionProcess.size() <= 2000)) &&
+        (!('officialWebsiteLink' in data) || (data.officialWebsiteLink is string && data.officialWebsiteLink.size() <= 1000)) &&
+        (!('notificationPdfLink' in data) || (data.notificationPdfLink is string && data.notificationPdfLink.size() <= 1000)) &&
+        (!('applyOnlineLink' in data) || (data.applyOnlineLink is string && data.applyOnlineLink.size() <= 1000)) &&
+        (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 500)) &&
+        (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 180)) &&
+        (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320)) &&
+        (!('keywords' in data) || (data.keywords is string && data.keywords.size() <= 500)) &&
+        (!('postType' in data) || (data.postType is string && data.postType.size() <= 80)) &&
+        (!('minimumQualification' in data) || (data.minimumQualification is string && data.minimumQualification.size() <= 500)) &&
+        (!('departmentName' in data) || (data.departmentName is string && data.departmentName.size() <= 200)) &&
+        (!('totalPosts' in data) || (data.totalPosts is string && data.totalPosts.size() <= 80)) &&
+        (!('schemeName' in data) || (data.schemeName is string && data.schemeName.size() <= 200)) &&
+        (!('applicationStatus' in data) || data.applicationStatus in ['Open', 'Close', '']) &&
+        (!('salary' in data) || (data.salary is string && data.salary.size() <= 200)) &&
+        (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 1000)) &&
+        (!('publishedDateLabel' in data) || (data.publishedDateLabel is string && data.publishedDateLabel.size() <= 40)) &&
+        (!('isBreaking' in data) || data.isBreaking is bool) &&
+        (!('isFeatured' in data) || data.isFeatured is bool) &&
+        (!('viewCount' in data) || (data.viewCount is number && data.viewCount >= 0));
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['nameEn', 'nameHi', 'slug', 'order', 'isActive', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['nameEn', 'nameHi', 'slug', 'descriptionHi', 'order', 'isActive', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 100 &&
+        data.nameHi is string && data.nameHi.size() >= 2 && data.nameHi.size() <= 120 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100 && data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isOptionalString(data, 'descriptionHi', 300) &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        data.isActive is bool &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidImportantLink(data) {
+      return data.keys().hasAll(['titleHi', 'titleEn', 'url', 'group', 'order', 'isActive', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['titleHi', 'titleEn', 'url', 'group', 'descriptionHi', 'order', 'isActive', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.titleHi is string && data.titleHi.size() >= 2 && data.titleHi.size() <= 150 &&
+        data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 150 &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 500 &&
+        data.group in ['MP', 'CENTRAL'] &&
+        isOptionalString(data, 'descriptionHi', 300) &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        data.isActive is bool &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationItem(data) {
+      return data.keys().hasAll(['title', 'department', 'sourceUrl', 'verificationStatus', 'reviewStatus', 'isRead', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'title', 'department', 'sourceName', 'sourceUrl', 'officialLink', 'categorySlug',
+          'summary', 'detectedAt', 'verificationStatus', 'reviewStatus', 'isRead',
+          'emailSent', 'pushSent', 'publishedPostId', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 300 &&
+        data.department is string && data.department.size() <= 150 &&
+        isOptionalString(data, 'sourceName', 150) &&
+        data.sourceUrl is string && data.sourceUrl.size() <= 1000 &&
+        isOptionalString(data, 'officialLink', 1000) &&
+        isOptionalString(data, 'categorySlug', 120) &&
+        isOptionalString(data, 'summary', 1500) &&
+        isOptionalString(data, 'detectedAt', 60) &&
+        data.verificationStatus in ['verified_rss', 'verified_http', 'manual'] &&
+        data.reviewStatus in ['pending', 'approved', 'rejected', 'published'] &&
+        data.isRead is bool &&
+        isOptionalBool(data, 'emailSent') &&
+        isOptionalBool(data, 'pushSent') &&
+        isOptionalString(data, 'publishedPostId', 128) &&
+        data.createdBy is string && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationSource(data) {
+      return data.keys().hasAll(['name', 'department', 'url', 'sourceType', 'isEnabled', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'department', 'url', 'feedUrl', 'sourceType', 'categorySlug', 'isEnabled', 'lastCheckedAt', 'lastStatus', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 150 &&
+        data.department is string && data.department.size() <= 150 &&
+        data.url is string && data.url.size() <= 1000 &&
+        isOptionalString(data, 'feedUrl', 1000) &&
+        data.sourceType in ['rss', 'api', 'manual'] &&
+        isOptionalString(data, 'categorySlug', 120) &&
+        data.isEnabled is bool &&
+        isOptionalString(data, 'lastCheckedAt', 60) &&
+        isOptionalString(data, 'lastStatus', 200) &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'username', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
+        isOptionalString(data, 'username', 80) &&
+        isOptionalString(data, 'displayName', 120) &&
+        data.role in ['owner', 'admin', 'superadmin'] &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWebsiteSetting(data) {
+      return data.keys().hasAll(['siteName', 'taglineHi', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'siteName', 'taglineHi', 'logoUrl', 'descriptionHi',
+          'contactEmail', 'contactPhone', 'contactAddress',
+          'seoTitle', 'seoDescription', 'seoKeywords',
+          'youtubeChannelUrl', 'telegramUrl', 'whatsappChannelUrl', 'facebookUrl', 'xUrl',
+          'updatedBy', 'updatedAt'
+        ]) &&
+        data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 120 &&
+        data.taglineHi is string && data.taglineHi.size() <= 240 &&
+        isOptionalString(data, 'logoUrl', 1000) &&
+        isOptionalString(data, 'descriptionHi', 1000) &&
+        isOptionalString(data, 'contactEmail', 200) &&
+        isOptionalString(data, 'contactPhone', 60) &&
+        isOptionalString(data, 'contactAddress', 300) &&
+        isOptionalString(data, 'seoTitle', 180) &&
+        isOptionalString(data, 'seoDescription', 320) &&
+        isOptionalString(data, 'seoKeywords', 500) &&
+        isOptionalString(data, 'youtubeChannelUrl', 500) &&
+        isOptionalString(data, 'telegramUrl', 500) &&
+        isOptionalString(data, 'whatsappChannelUrl', 500) &&
+        isOptionalString(data, 'facebookUrl', 500) &&
+        isOptionalString(data, 'xUrl', 500) &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminSetting(data) {
+      return data.keys().hasAll(['enableAdminPanelAlerts', 'enableGmailAlerts', 'enableBrowserPush', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['enableAdminPanelAlerts', 'enableGmailAlerts', 'enableBrowserPush', 'alertRecipientEmail', 'enabledCategorySlugs', 'updatedBy', 'updatedAt']) &&
+        data.enableAdminPanelAlerts is bool &&
+        data.enableGmailAlerts is bool &&
+        data.enableBrowserPush is bool &&
+        isOptionalString(data, 'alertRecipientEmail', 200) &&
+        (!('enabledCategorySlugs' in data) || (data.enabledCategorySlugs is list && data.enabledCategorySlugs.size() <= 20 && (data.enabledCategorySlugs.size() == 0 || data.enabledCategorySlugs[0] is string))) &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'email', 'subject', 'message', 'status', 'createdAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 200 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 3000 &&
+        data.status in ['new', 'reviewed'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPushSubscriber(data) {
+      return data.keys().hasAll(['token', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['token', 'categories', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.token is string && data.token.size() >= 8 && data.token.size() <= 500 &&
+        (!('categories' in data) || (data.categories is list && data.categories.size() <= 20 && (data.categories.size() == 0 || data.categories[0] is string))) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // All India Notification Center Validators
+    function isValidGovernmentSource(data) {
+      return data.keys().hasAll(['departmentName', 'govLevel', 'state', 'category', 'officialUrl', 'sourceType', 'isEnabled', 'connectionStatus', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'departmentName', 'govLevel', 'state', 'category', 'officialUrl', 'rssFeedUrl',
+          'apiEndpoint', 'sourceType', 'isEnabled', 'lastCheckedAt', 'connectionStatus',
+          'lastSuccessfulFetch', 'errorMessage', 'failureCount', 'lastItemsFound',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 180 &&
+        data.govLevel in ['Central', 'State'] &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 80 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 100 &&
+        data.officialUrl is string && data.officialUrl.size() >= 8 && data.officialUrl.size() <= 1000 &&
+        isOptionalString(data, 'rssFeedUrl', 1000) &&
+        isOptionalString(data, 'apiEndpoint', 1000) &&
+        data.sourceType in ['rss', 'api', 'sitemap', 'html', 'manual'] &&
+        data.isEnabled is bool &&
+        isOptionalString(data, 'lastCheckedAt', 60) &&
+        data.connectionStatus in ['connected', 'blocked', 'failed', 'unsupported', 'needs_config', 'error', 'manual', 'pending'] &&
+        isOptionalString(data, 'lastSuccessfulFetch', 60) &&
+        isOptionalString(data, 'errorMessage', 500) &&
+        isOptionalNumber(data, 'failureCount') &&
+        isOptionalNumber(data, 'lastItemsFound') &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGovernmentNotification(data) {
+      return data.keys().hasAll(['uniqueId', 'title', 'department', 'category', 'govLevel', 'state', 'sourceUrl', 'status', 'emailSent', 'pushSent', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uniqueId', 'title', 'description', 'department', 'category', 'govLevel', 'state',
+          'sourceId', 'sourceUrl', 'pdfUrl', 'applyUrl', 'importantDates', 'publishDate',
+          'detectedAt', 'verificationMethod', 'status', 'reviewedBy', 'createdPostId',
+          'emailSent', 'pushSent', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uniqueId is string && data.uniqueId.size() >= 6 && data.uniqueId.size() <= 128 && data.uniqueId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 350 &&
+        isOptionalString(data, 'description', 3000) &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 180 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 100 &&
+        data.govLevel in ['Central', 'State'] &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 80 &&
+        isOptionalString(data, 'sourceId', 128) &&
+        data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 1000 &&
+        isOptionalString(data, 'pdfUrl', 1000) &&
+        isOptionalString(data, 'applyUrl', 1000) &&
+        isOptionalString(data, 'importantDates', 500) &&
+        isOptionalString(data, 'publishDate', 60) &&
+        isOptionalString(data, 'detectedAt', 60) &&
+        (!('verificationMethod' in data) || data.verificationMethod in ['rss', 'api', 'sitemap', 'html', 'manual']) &&
+        data.status in ['new', 'reviewed', 'approved', 'rejected', 'published'] &&
+        isOptionalString(data, 'reviewedBy', 180) &&
+        isOptionalString(data, 'createdPostId', 128) &&
+        data.emailSent is bool &&
+        data.pushSent is bool &&
+        data.createdBy is string && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationLog(data) {
+      return data.keys().hasAll(['sourceId', 'sourceName', 'status', 'itemsFound', 'newItemsAdded', 'duplicatesSkipped', 'checkedAt', 'createdAt']) &&
+        data.keys().hasOnly(['sourceId', 'sourceName', 'status', 'itemsFound', 'newItemsAdded', 'duplicatesSkipped', 'errorMessage', 'durationMs', 'checkedAt', 'triggeredBy', 'createdAt']) &&
+        data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 128 &&
+        data.sourceName is string && data.sourceName.size() >= 2 && data.sourceName.size() <= 180 &&
+        data.status in ['success', 'blocked', 'error', 'unsupported', 'needs_config', 'manual'] &&
+        data.itemsFound is number && data.itemsFound >= 0 &&
+        data.newItemsAdded is number && data.newItemsAdded >= 0 &&
+        data.duplicatesSkipped is number && data.duplicatesSkipped >= 0 &&
+        isOptionalString(data, 'errorMessage', 500) &&
+        isOptionalNumber(data, 'durationMs') &&
+        data.checkedAt is string && data.checkedAt.size() <= 60 &&
+        isOptionalString(data, 'triggeredBy', 128) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotificationSetting(data) {
+      return data.keys().hasAll(['autoCheckEnabled', 'checkIntervalMinutes', 'gmailAlertsEnabled', 'browserPushEnabled', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'autoCheckEnabled', 'checkIntervalMinutes', 'gmailAlertsEnabled', 'gmailRecipient',
+          'dailySummaryEnabled', 'errorAlertsEnabled', 'browserPushEnabled',
+          'enabledCategories', 'enabledStates', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.autoCheckEnabled is bool &&
+        data.checkIntervalMinutes is number && data.checkIntervalMinutes >= 5 && data.checkIntervalMinutes <= 1440 &&
+        data.gmailAlertsEnabled is bool &&
+        isOptionalString(data, 'gmailRecipient', 200) &&
+        isOptionalBool(data, 'dailySummaryEnabled') &&
+        isOptionalBool(data, 'errorAlertsEnabled') &&
+        data.browserPushEnabled is bool &&
+        (!('enabledCategories' in data) || (data.enabledCategories is list && data.enabledCategories.size() <= 30 && (data.enabledCategories.size() == 0 || data.enabledCategories[0] is string))) &&
+        (!('enabledStates' in data) || (data.enabledStates is list && data.enabledStates.size() <= 45 && (data.enabledStates.size() == 0 || data.enabledStates[0] is string))) &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEmailLog(data) {
+      return data.keys().hasAll(['recipient', 'subject', 'eventType', 'status', 'sentAt', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['notificationId', 'recipient', 'subject', 'eventType', 'status', 'errorMessage', 'sentAt', 'createdBy', 'createdAt']) &&
+        (!('notificationId' in data) || (data.notificationId is string && data.notificationId.size() <= 128)) &&
+        data.recipient is string && data.recipient.size() >= 5 && data.recipient.size() <= 200 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 300 &&
+        data.eventType in ['alert', 'test', 'error_alert', 'daily_summary'] &&
+        data.status in ['sent', 'failed', 'skipped'] &&
+        (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 500)) &&
+        data.sentAt is string && data.sentAt.size() <= 60 &&
+        data.createdBy is string && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPushSubscription(data) {
+      return data.keys().hasAll(['token', 'isActive', 'userId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['token', 'deviceLabel', 'browserName', 'isActive', 'userId', 'lastVerifiedAt', 'createdAt', 'updatedAt']) &&
+        data.token is string && data.token.size() >= 10 && data.token.size() <= 600 &&
+        isOptionalString(data, 'deviceLabel', 120) &&
+        isOptionalString(data, 'browserName', 80) &&
+        data.isActive is bool &&
+        data.userId is string && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isOptionalString(data, 'lastVerifiedAt', 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedPostRef(data) {
+      return data.keys().hasAll(['postId', 'slug', 'title', 'categorySlug', 'publishedBy', 'publishedAt']) &&
+        data.keys().hasOnly(['postId', 'notificationId', 'slug', 'title', 'categorySlug', 'publishedBy', 'publishedAt']) &&
+        data.postId is string && data.postId.size() >= 2 && data.postId.size() <= 128 && data.postId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isOptionalString(data, 'notificationId', 128) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 240 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 240 &&
+        data.categorySlug is string && data.categorySlug.size() >= 2 && data.categorySlug.size() <= 120 &&
+        data.publishedBy is string && data.publishedBy.size() <= 128 && data.publishedBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.publishedAt is timestamp;
+    }
+
+    function isValidAdminAuditLog(data) {
+      return data.keys().hasAll(['action', 'adminUid', 'adminEmail', 'createdAt']) &&
+        data.keys().hasOnly(['action', 'targetType', 'targetId', 'summary', 'adminUid', 'adminEmail', 'createdAt']) &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 100 &&
+        isOptionalString(data, 'targetType', 80) &&
+        isOptionalString(data, 'targetId', 128) &&
+        isOptionalString(data, 'summary', 400) &&
+        data.adminUid is string && data.adminUid.size() <= 128 && data.adminUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.adminEmail is string && data.adminEmail.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDailyTraffic(data) {
+      return data.keys().hasAll(['dateKey', 'views', 'visitors', 'postViews', 'updatedAt']) &&
+        data.keys().hasOnly(['dateKey', 'views', 'visitors', 'postViews', 'updatedAt']) &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.views is number && data.views >= 0 &&
+        data.visitors is number && data.visitors >= 0 &&
+        data.postViews is number && data.postViews >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    // Existing Collection Match Blocks
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isValidId(postId) &&
+        isVerifiedUser() &&
+        isValidPost(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(postId) && isValidPost(incoming()) && (
+        (isVerifiedUser() &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isAdmin()) ||
+        (existing().status == 'published' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']) &&
+          incoming().viewCount is number &&
+          ((!('viewCount' in existing()) && incoming().viewCount == 1) ||
+           (existing().viewCount is number && incoming().viewCount == existing().viewCount + 1)))
+      );
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /importantLinks/{linkId} {
+      allow get: if isValidId(linkId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidId(linkId) && isAdmin() && isValidImportantLink(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(linkId) && isAdmin() && isValidImportantLink(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(linkId) && isOwnerAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(notificationId) && isAdmin() && isValidNotificationItem(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(notificationId) && isAdmin() && isValidNotificationItem(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    match /notificationSources/{sourceId} {
+      allow get: if isValidId(sourceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(sourceId) && isAdmin() && isValidNotificationSource(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(sourceId) && isAdmin() && isValidNotificationSource(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(sourceId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwnerAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+      allow list: if isOwnerAdmin();
+      allow create: if isValidId(uid) && isOwnerAdmin() &&
+        isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isOwnerAdmin() && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(uid) && isOwnerAdmin() && request.auth.uid != uid;
+    }
+
+    match /websiteSettings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'global' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isOwnerAdmin() && isValidWebsiteSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isOwnerAdmin() && isValidWebsiteSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /adminSettings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isOwnerAdmin() && isValidAdminSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isOwnerAdmin() && isValidAdminSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(messageId) && isAdmin() && isValidContactMessage(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /pushSubscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) && isValidPushSubscriber(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(subscriberId) && isValidPushSubscriber(incoming()) &&
+        incoming().token == existing().token &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    // All India Government Notification Center Match Blocks
+    match /government_sources/{sourceId} {
+      allow get: if isValidId(sourceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(sourceId) && isAdmin() && isValidGovernmentSource(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(sourceId) && isAdmin() && isValidGovernmentSource(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(sourceId) && isOwnerAdmin();
+    }
+
+    match /government_notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(notificationId) && isAdmin() && isValidGovernmentNotification(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(notificationId) && isAdmin() && isValidGovernmentNotification(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    match /notification_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidNotificationLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isOwnerAdmin();
+    }
+
+    match /notification_settings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isOwnerAdmin() && isValidNotificationSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isOwnerAdmin() && isValidNotificationSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /email_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) &&
+        isVerifiedUser() &&
+        isValidEmailLog(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(logId) && isOwnerAdmin();
+    }
+
+    match /push_subscriptions/{subscriptionId} {
+      allow get: if isValidId(subscriptionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriptionId) && isAdmin() && isValidPushSubscription(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(subscriptionId) && isAdmin() && isValidPushSubscription(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(subscriptionId) && isAdmin();
+    }
+
+    match /published_posts/{refId} {
+      allow get: if isValidId(refId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(refId) && isAdmin() && isValidPublishedPostRef(incoming()) &&
+        incoming().publishedBy == request.auth.uid &&
+        incoming().publishedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(refId) && isOwnerAdmin();
+    }
+
+    match /admin_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isOwnerAdmin();
+      allow list: if isOwnerAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAdminAuditLog(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isOwnerAdmin();
+    }
+
+    match /daily_traffic/{dateKey} {
+      allow get: if isValidId(dateKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(dateKey) &&
+        dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        isValidDailyTraffic(incoming()) &&
+        incoming().dateKey == dateKey &&
+        incoming().views == 1 &&
+        incoming().visitors >= 0 && incoming().visitors <= 1 &&
+        incoming().postViews >= 0 && incoming().postViews <= 1 &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(dateKey) &&
+        isValidDailyTraffic(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['views', 'visitors', 'postViews', 'updatedAt']) &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().views == existing().views + 1 &&
+        incoming().visitors >= existing().visitors && incoming().visitors <= existing().visitors + 1 &&
+        incoming().postViews >= existing().postViews && incoming().postViews <= existing().postViews + 1 &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(dateKey) && isAdmin();
+    }
+  }
+}
